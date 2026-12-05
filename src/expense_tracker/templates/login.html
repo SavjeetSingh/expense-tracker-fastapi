@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+    {% if user %}
+    <h1>You're logged in</h1>
+    <p>Signed in as {{ user.email }}.</p>
+    <p><a href="/expenses">View expenses</a></p>
+    <form class="stacked" method="post" action="/logout">
+      <button type="submit">Log out</button>
+    </form>
+    {% else %}
+    <h1>Log in</h1>
+    {% if error %}
+    <p class="error" role="alert">{{ error }}</p>
+    {% endif %}
+    <form class="stacked" method="post" action="/login">
+      <label>
+        Email
+        <input type="email" name="email" value="{{ email or '' }}" maxlength="255" autocomplete="email" required />
+      </label>
+      <label>
+        Password
+        <input type="password" name="password" maxlength="128" autocomplete="current-password" required />
+      </label>
+      <button type="submit">Log in</button>
+    </form>
+    <p><a href="/signup">Create an account</a></p>
+    {% endif %}
+{% endblock %}

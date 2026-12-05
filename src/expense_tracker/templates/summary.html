@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Monthly summary{% endblock %}
+{% block width %}30rem{% endblock %}
+{% block content %}
+    <h1>Monthly summary</h1>
+    <p><a href="/expenses">Back to expenses</a></p>
+    {% for month in months %}
+    <table>
+      <caption>{{ month.label }}</caption>
+      <tbody>
+        {% for name, paise in month.categories %}
+        <tr>
+          <th scope="row">{{ name }}</th>
+          <td class="amount">₹{{ "%.2f"|format(paise / 100) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Total</th>
+          <td class="amount">₹{{ "%.2f"|format(month.total / 100) }}</td>
+        </tr>
+      </tfoot>
+    </table>
+    {% else %}
+    <p>No expenses yet. Add one to see your totals.</p>
+    {% endfor %}
+{% endblock %}

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>{% block title %}Expense tracker{% endblock %}</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: {% block width %}20rem{% endblock %};
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+      }
+      form.stacked {
+        display: grid;
+      }
+      label {
+        display: grid;
+        gap: 0.25rem;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        padding: 0.4rem 0.6rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 2rem;
+      }
+      caption {
+        text-align: left;
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.5rem;
+        border-bottom: 1px solid #ccc;
+      }
+      tbody th {
+        font-weight: normal;
+      }
+      tfoot th,
+      tfoot td {
+        font-weight: 600;
+        border-bottom: 0;
+      }
+      .amount {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .actions {
+        display: flex;
+        justify-content: end;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .actions form {
+        margin: 0;
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+      }
+      .top form {
+        margin: 0;
+      }
+      .error {
+        color: #a40000;
+      }
+    </style>
+  </head>
+  <body>
+    {% block content %}{% endblock %}
+  </body>
+</html>
