@@ -80,3 +80,13 @@ def test_summary_totals_only_my_expenses_by_month(alice, bob):
     assert "December 2026" in page and "November 2026" in page
     assert "₹0.30" in page and "₹50.00" in page
     assert "999" not in page
+
+
+def test_list_shows_a_total_for_each_month(alice):
+    add(alice, amount="100", spent_on="2026-12-01")
+    add(alice, amount="25.50", spent_on="2026-12-05")
+    add(alice, amount="40", spent_on="2026-11-30")
+
+    page = alice.get("/expenses").text
+    assert "December 2026" in page and "₹125.50" in page
+    assert "November 2026" in page and "₹40.00" in page

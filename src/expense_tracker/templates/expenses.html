@@ -1,174 +1,111 @@
 {% extends "app.html" %}
 {% block title %}My expenses{% endblock %}
 {% block content %}
-    <div class="wrap">
-      <section class="hero">
-        <div class="hero-figures">
-          <h1>Spent in {{ month_name }}</h1>
-          <p class="total">{{ this_month.total | rupees }}</p>
-          {% if previous.total %}
-          {% set change = this_month.total - previous.total %}
-          <p class="delta">
-            {% if change > 0 %}{{ change | rupees }} more than {{ previous.label }}'s total
-            {% elif change < 0 %}{{ (-change) | rupees }} less than {{ previous.label }}'s total
-            {% else %}The same as {{ previous.label }}'s total{% endif %}
-          </p>
-          {% endif %}
-          <a class="jump" href="#new">New expense</a>
-          {% if segments %}
-          <ul class="legend">
-            {% for item in segments %}
-            <li class="{{ item.tone }}">
-              {% if item.id %}
-              <a href="/expenses?category_id={{ item.id }}&date_from={{ month_start }}&date_to={{ month_end }}#history">
-              {% else %}
-              <span>
-              {% endif %}
-                <span class="dot"></span>
-                <span class="name">{{ item.name }}</span>
-                <strong>{{ item.paise | rupees }}</strong>
-                <small>{{ "%.0f"|format(item.share) }}%</small>
-              {% if item.id %}</a>{% else %}</span>{% endif %}
-            </li>
-            {% endfor %}
-          </ul>
-          {% else %}
-          <p class="hint">Nothing spent yet this month. Add an expense to see where it goes.</p>
-          {% endif %}
-        </div>
+    {% set filtering = category_id or date_from or date_to %}
+    <h1>Add an expense</h1>
+    <form class="row" method="post" action="/expenses">
+      <label>
+        Amount (₹)
+        <input type="number" name="amount" min="0.01" max="{{ max_amount }}" step="0.01" inputmode="decimal" required />
+      </label>
+      <label>
+        Date
+        <input type="date" name="spent_on" required />
+      </label>
+      <label>
+        Category
+        <select name="category_id">
+          <option value="">No category</option>
+          {% for category in categories %}
+          <option value="{{ category.id }}">{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="note">
+        Note
+        <input type="text" name="note" maxlength="255" />
+      </label>
+      <button type="submit">Add expense</button>
+    </form>
 
-        <div class="ring" aria-hidden="true">
-          <svg viewBox="0 0 100 100">
-            <circle class="track" cx="50" cy="50" r="40" />
-            {% for item in segments %}
-            <circle class="arc {{ item.tone }}" cx="50" cy="50" r="40" pathLength="100"
-                    stroke-dasharray="{{ [item.share - 0.8, 0.4] | max }} 100"
-                    stroke-dashoffset="{{ -item.start }}" />
-            {% endfor %}
-          </svg>
-          <div class="ring-label">
-            {% if segments %}
-            <strong>{{ "%.0f"|format(segments[0].share) }}%</strong>
-            <span>{{ segments[0].name }}</span>
-            {% else %}
-            <span>No spending yet</span>
-            {% endif %}
-          </div>
-        </div>
+    <div class="tools">
+      <details {% if duplicate_category %}open{% endif %}>
+        <summary>New category</summary>
+        {% if duplicate_category %}
+        <p class="error" role="alert">You already have that category.</p>
+        {% endif %}
+        <form class="row" method="post" action="/categories">
+          <label>
+            Category name
+            <input type="text" name="name" maxlength="50" required />
+          </label>
+          <button type="submit" class="plain">Add category</button>
+        </form>
+      </details>
 
-        <div class="trend">
-          <h2>Last six months</h2>
-          <ol>
-            {% for item in trend %}
-            <li {% if loop.last %}class="now"{% endif %}>
-              <span class="value" title="{{ item.total | rupees }}">{{ item.total | short_rupees }}</span>
-              <span class="column"><span style="height: {{ item.height }}%"></span></span>
-              <span class="month-name">{{ item.short }}</span>
-            </li>
-            {% endfor %}
-          </ol>
-        </div>
-      </section>
+      <details {% if filtering %}open{% endif %}>
+        <summary>Filter</summary>
+        <form class="row" method="get" action="/expenses">
+          <label>
+            Show category
+            <select name="category_id">
+              <option value="">All categories</option>
+              {% for category in categories %}
+              <option value="{{ category.id }}" {% if category.id == category_id %}selected{% endif %}>{{ category.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            From
+            <input type="date" name="date_from" value="{{ date_from or '' }}" />
+          </label>
+          <label>
+            To
+            <input type="date" name="date_to" value="{{ date_to or '' }}" />
+          </label>
+          <button type="submit" class="plain">Apply filter</button>
+          <a href="/expenses">Clear</a>
+        </form>
+      </details>
+    </div>
 
-      <div class="dashboard">
-        <aside class="side">
-          <section class="panel" id="new">
-            <h2>New expense</h2>
-            <form class="fields" method="post" action="/expenses">
-              <label>
-                Amount (₹)
-                <input class="amount-input" type="number" name="amount" min="0.01" max="{{ max_amount }}" step="0.01" inputmode="decimal" required />
-              </label>
-              <label>
-                Date
-                <input type="date" name="spent_on" required />
-              </label>
-              <label>
-                Category
-                <select name="category_id">
-                  <option value="">No category</option>
-                  {% for category in categories %}
-                  <option value="{{ category.id }}">{{ category.name }}</option>
-                  {% endfor %}
-                </select>
-              </label>
-              <label>
-                Note
-                <input type="text" name="note" maxlength="255" />
-              </label>
-              <button type="submit">Add expense</button>
-            </form>
-          </section>
-
-          <section class="panel">
-            <h2>Categories</h2>
-            {% if duplicate_category %}
-            <p class="error" role="alert">You already have that category.</p>
-            {% endif %}
-            <form class="inline" method="post" action="/categories">
-              <label>
-                New category
-                <input type="text" name="name" maxlength="50" required />
-              </label>
-              <button type="submit" class="quiet">Add category</button>
-            </form>
-          </section>
-        </aside>
-
-        <section class="history" id="history">
-          <h2>History</h2>
-          <form class="filters" method="get" action="/expenses">
-            <label>
-              Show category
-              <select name="category_id">
-                <option value="">All categories</option>
-                {% for category in categories %}
-                <option value="{{ category.id }}" {% if category.id == category_id %}selected{% endif %}>
-                  {{ category.name }}
-                </option>
-                {% endfor %}
-              </select>
-            </label>
-            <label>
-              From
-              <input type="date" name="date_from" value="{{ date_from or '' }}" />
-            </label>
-            <label>
-              To
-              <input type="date" name="date_to" value="{{ date_to or '' }}" />
-            </label>
-            <div class="filter-actions">
-              <button type="submit" class="quiet">Apply filter</button>
-              <a href="/expenses">Clear</a>
-            </div>
-          </form>
-
-          <ul class="ledger">
-            {% for expense in expenses %}
-            {% if loop.changed(expense.spent_on) %}
-            <li class="day">{{ expense.spent_on.strftime("%A, %d %B %Y") }}</li>
-            {% endif %}
-            <li class="entry {{ tones.get(expense.category_id, 'cx') }}">
-              <span class="dot"></span>
-              <div class="what">
-                <strong>{{ expense.note or "Expense" }}</strong>
-                <small>{{ expense.category.name if expense.category else "No category" }}</small>
-              </div>
-              <span class="money">{{ expense.amount_paise | rupees }}</span>
-              <div class="actions">
+    {% for month in months %}
+    <section class="month">
+      <div class="month-head">
+        <h2>{{ month.label }}{% if filtering %} (filtered){% endif %}</h2>
+        <span>{{ month.total | rupees }}</span>
+      </div>
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Note</th>
+            <th>Category</th>
+            <th class="amount">Amount</th>
+            <th class="actions"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for expense in month.expenses %}
+          <tr>
+            <td class="date">{{ expense.spent_on.strftime("%d %b") }}</td>
+            <td class="what">{{ expense.note or "Expense" }}</td>
+            <td class="category">{{ expense.category.name if expense.category else "No category" }}</td>
+            <td class="amount">{{ expense.amount_paise | rupees }}</td>
+            <td class="actions">
+              <div>
                 <a href="/expenses/{{ expense.id }}/edit">Edit</a>
                 <form method="post" action="/expenses/{{ expense.id }}/delete">
                   <button type="submit" class="link">Delete</button>
                 </form>
               </div>
-            </li>
-            {% else %}
-            <li class="empty">
-              {% if category_id or date_from or date_to %}No expenses match this filter.{% else %}No expenses yet.{% endif %}
-            </li>
-            {% endfor %}
-          </ul>
-        </section>
-      </div>
-    </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% else %}
+    <p class="empty">{% if filtering %}No expenses match this filter.{% else %}No expenses yet.{% endif %}</p>
+    {% endfor %}
 {% endblock %}

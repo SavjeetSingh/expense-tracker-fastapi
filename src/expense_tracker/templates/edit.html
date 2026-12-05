@@ -2,12 +2,12 @@
 {% block title %}Edit expense{% endblock %}
 {% block content %}
     <div class="narrow">
-      <section class="panel">
+      <section>
         <h1>Edit expense</h1>
-        <form class="fields" method="post" action="/expenses/{{ expense.id }}/edit">
+        <form class="stack" method="post" action="/expenses/{{ expense.id }}/edit">
           <label>
             Amount (₹)
-            <input class="amount-input" type="number" name="amount" min="0.01" max="{{ max_amount }}" step="0.01"
+            <input type="number" name="amount" min="0.01" max="{{ max_amount }}" step="0.01"
                    inputmode="decimal" value="{{ '%.2f'|format(expense.amount_paise / 100) }}" required />
           </label>
           <label>

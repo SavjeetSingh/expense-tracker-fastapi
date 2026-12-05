@@ -5,15 +5,15 @@
     <h1>You're logged in</h1>
     <p>Signed in as {{ user.email }}.</p>
     <p><a href="/expenses">View expenses</a></p>
-    <form class="fields" method="post" action="/logout">
-      <button type="submit" class="quiet">Log out</button>
+    <form class="stack" method="post" action="/logout">
+      <button type="submit" class="plain">Log out</button>
     </form>
     {% else %}
     <h1>Log in</h1>
     {% if error %}
     <p class="error" role="alert">{{ error }}</p>
     {% endif %}
-    <form class="fields" method="post" action="/login">
+    <form class="stack" method="post" action="/login">
       <label>
         Email
         <input type="email" name="email" value="{{ email or '' }}" maxlength="255" autocomplete="email" required />
@@ -24,6 +24,6 @@
       </label>
       <button type="submit">Log in</button>
     </form>
-    <p><a href="/signup">Create an account</a></p>
+    <p class="after"><a href="/signup">Create an account</a></p>
     {% endif %}
 {% endblock %}
