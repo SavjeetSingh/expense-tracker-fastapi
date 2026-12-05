@@ -1,3 +1,4 @@
+from calendar import monthrange
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -14,7 +15,13 @@ from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from expense_tracker.database import get_db
-from expense_tracker.display import category_tones, rupees
+from expense_tracker.display import (
+    category_tones,
+    recent_months,
+    ring_segments,
+    rupees,
+    short_rupees,
+)
 from expense_tracker.models import Category, Expense, User
 from expense_tracker.security import hash_password, load_secret_key, verify_password
 
@@ -25,6 +32,7 @@ app.add_middleware(SessionMiddleware, secret_key=load_secret_key())
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.filters["rupees"] = rupees
+templates.env.filters["short_rupees"] = short_rupees
 templates.env.globals["max_amount"] = MAX_AMOUNT
 
 
@@ -63,7 +71,8 @@ def monthly_totals(db: Session, user: User) -> dict:
         label = date.fromisoformat(f"{key}-01").strftime("%B %Y")
         entry = months.setdefault(key, {"label": label, "categories": [], "total": 0})
         tone = tones.get(category_id, "cx")
-        entry["categories"].append({"name": name or "No category", "paise": paise, "tone": tone})
+        item = {"id": category_id, "name": name or "No category", "paise": paise, "tone": tone}
+        entry["categories"].append(item)
         entry["total"] += paise
     return months
 
@@ -107,14 +116,22 @@ def list_expenses(
     expenses = db.scalars(query.order_by(Expense.spent_on.desc(), Expense.id.desc())).all()
     categories = user_categories(db, user)
     today = date.today()
+    months = monthly_totals(db, user)
     empty_month = {"categories": [], "total": 0}
+    this_month = months.get(today.strftime("%Y-%m"), empty_month)
+    trend = recent_months(months, today)
     context = {
+        "segments": ring_segments(this_month["categories"], this_month["total"]),
+        "trend": trend,
+        "previous": trend[-2],
+        "month_start": today.replace(day=1),
+        "month_end": today.replace(day=monthrange(today.year, today.month)[1]),
         "page": "expenses",
         "expenses": expenses,
         "categories": categories,
         "tones": category_tones(categories),
         "month_name": today.strftime("%B %Y"),
-        "this_month": monthly_totals(db, user).get(today.strftime("%Y-%m"), empty_month),
+        "this_month": this_month,
         "category_id": category_id,
         "date_from": date_from,
         "date_to": date_to,
