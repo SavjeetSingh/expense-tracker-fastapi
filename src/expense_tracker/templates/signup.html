@@ -1,14 +1,14 @@
-{% extends "base.html" %}
+{% extends "auth.html" %}
 {% block title %}Create account{% endblock %}
 {% block content %}
     <h1>Create account</h1>
     {% if created %}
-    <p role="status">Account created. <a href="/login">Log in</a></p>
+    <p class="success" role="status">Account created. <a href="/login">Log in</a></p>
     {% endif %}
     {% if error %}
     <p class="error" role="alert">{{ error }}</p>
     {% endif %}
-    <form class="stacked" method="post" action="/signup">
+    <form class="fields" method="post" action="/signup">
       <label>
         Email
         <input type="email" name="email" value="{{ email or '' }}" maxlength="255" autocomplete="email" required />
@@ -19,4 +19,5 @@
       </label>
       <button type="submit">Create account</button>
     </form>
+    <p>Already have an account? <a href="/login">Go to log in</a></p>
 {% endblock %}

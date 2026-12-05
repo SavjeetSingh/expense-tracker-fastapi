@@ -1,28 +1,30 @@
-{% extends "base.html" %}
+{% extends "app.html" %}
 {% block title %}Monthly summary{% endblock %}
-{% block width %}30rem{% endblock %}
 {% block content %}
-    <h1>Monthly summary</h1>
-    <p><a href="/expenses">Back to expenses</a></p>
-    {% for month in months %}
-    <table>
-      <caption>{{ month.label }}</caption>
-      <tbody>
-        {% for name, paise in month.categories %}
-        <tr>
-          <th scope="row">{{ name }}</th>
-          <td class="amount">₹{{ "%.2f"|format(paise / 100) }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-      <tfoot>
-        <tr>
-          <th scope="row">Total</th>
-          <td class="amount">₹{{ "%.2f"|format(month.total / 100) }}</td>
-        </tr>
-      </tfoot>
-    </table>
-    {% else %}
-    <p>No expenses yet. Add one to see your totals.</p>
-    {% endfor %}
+    <div class="narrow">
+      <h1>Monthly summary</h1>
+      {% for month in months %}
+      <section class="panel summary-month">
+        <header>
+          <h2>{{ month.label }}</h2>
+          <span class="money">{{ month.total | rupees }}</span>
+        </header>
+        <div class="split" aria-hidden="true">
+          {% for item in month.categories %}
+          <span class="{{ item.tone }}" style="flex-grow: {{ item.paise }}"></span>
+          {% endfor %}
+        </div>
+        <ul class="rows">
+          {% for item in month.categories %}
+          <li class="{{ item.tone }}">
+            <span class="dot"></span>{{ item.name }}
+            <span class="money">{{ item.paise | rupees }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% else %}
+      <p>No expenses yet. <a href="/expenses">Add one</a> to see your totals.</p>
+      {% endfor %}
+    </div>
 {% endblock %}

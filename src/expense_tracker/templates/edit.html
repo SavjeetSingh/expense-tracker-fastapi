@@ -1,33 +1,37 @@
-{% extends "base.html" %}
+{% extends "app.html" %}
 {% block title %}Edit expense{% endblock %}
 {% block content %}
-    <h1>Edit expense</h1>
-    <form class="stacked" method="post" action="/expenses/{{ expense.id }}/edit">
-      <label>
-        Amount (₹)
-        <input type="number" name="amount" min="0.01" max="{{ max_amount }}" step="0.01"
-               value="{{ '%.2f'|format(expense.amount_paise / 100) }}" required />
-      </label>
-      <label>
-        Date
-        <input type="date" name="spent_on" value="{{ expense.spent_on }}" required />
-      </label>
-      <label>
-        Category
-        <select name="category_id">
-          <option value="">No category</option>
-          {% for category in categories %}
-          <option value="{{ category.id }}" {% if category.id == expense.category_id %}selected{% endif %}>
-            {{ category.name }}
-          </option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>
-        Note
-        <input type="text" name="note" maxlength="255" value="{{ expense.note or '' }}" />
-      </label>
-      <button type="submit">Save changes</button>
-    </form>
-    <a href="/expenses">Cancel</a>
+    <div class="narrow">
+      <section class="panel">
+        <h1>Edit expense</h1>
+        <form class="fields" method="post" action="/expenses/{{ expense.id }}/edit">
+          <label>
+            Amount (₹)
+            <input class="amount-input" type="number" name="amount" min="0.01" max="{{ max_amount }}" step="0.01"
+                   inputmode="decimal" value="{{ '%.2f'|format(expense.amount_paise / 100) }}" required />
+          </label>
+          <label>
+            Date
+            <input type="date" name="spent_on" value="{{ expense.spent_on }}" required />
+          </label>
+          <label>
+            Category
+            <select name="category_id">
+              <option value="">No category</option>
+              {% for category in categories %}
+              <option value="{{ category.id }}" {% if category.id == expense.category_id %}selected{% endif %}>
+                {{ category.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Note
+            <input type="text" name="note" maxlength="255" value="{{ expense.note or '' }}" />
+          </label>
+          <button type="submit">Save changes</button>
+          <a href="/expenses">Cancel</a>
+        </form>
+      </section>
+    </div>
 {% endblock %}

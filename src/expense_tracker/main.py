@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BeforeValidator, EmailStr
 from sqlalchemy import func, select
@@ -13,6 +14,7 @@ from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from expense_tracker.database import get_db
+from expense_tracker.display import category_tones, rupees
 from expense_tracker.models import Category, Expense, User
 from expense_tracker.security import hash_password, load_secret_key, verify_password
 
@@ -20,7 +22,9 @@ MAX_AMOUNT = 100_000_000  # rupees
 
 app = FastAPI()
 app.add_middleware(SessionMiddleware, secret_key=load_secret_key())
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+templates.env.filters["rupees"] = rupees
 templates.env.globals["max_amount"] = MAX_AMOUNT
 
 
@@ -41,6 +45,27 @@ def empty_to_none(value):
 def user_categories(db: Session, user: User):
     query = select(Category).where(Category.user_id == user.id).order_by(Category.name)
     return db.scalars(query).all()
+
+
+def monthly_totals(db: Session, user: User) -> dict:
+    """Totals for each month ("2026-12"), newest first, split by category."""
+    tones = category_tones(user_categories(db, user))
+    month = func.strftime("%Y-%m", Expense.spent_on)
+    query = (
+        select(month, Category.id, Category.name, func.sum(Expense.amount_paise))
+        .outerjoin(Category, Expense.category_id == Category.id)
+        .where(Expense.user_id == user.id)
+        .group_by(month, Category.id)
+        .order_by(month.desc(), func.sum(Expense.amount_paise).desc())
+    )
+    months = {}
+    for key, category_id, name, paise in db.execute(query):
+        label = date.fromisoformat(f"{key}-01").strftime("%B %Y")
+        entry = months.setdefault(key, {"label": label, "categories": [], "total": 0})
+        tone = tones.get(category_id, "cx")
+        entry["categories"].append({"name": name or "No category", "paise": paise, "tone": tone})
+        entry["total"] += paise
+    return months
 
 
 def check_category(db: Session, user: User, category_id: int | None):
@@ -80,9 +105,16 @@ def list_expenses(
     if date_to is not None:
         query = query.where(Expense.spent_on <= date_to)
     expenses = db.scalars(query.order_by(Expense.spent_on.desc(), Expense.id.desc())).all()
+    categories = user_categories(db, user)
+    today = date.today()
+    empty_month = {"categories": [], "total": 0}
     context = {
+        "page": "expenses",
         "expenses": expenses,
-        "categories": user_categories(db, user),
+        "categories": categories,
+        "tones": category_tones(categories),
+        "month_name": today.strftime("%B %Y"),
+        "this_month": monthly_totals(db, user).get(today.strftime("%Y-%m"), empty_month),
         "category_id": category_id,
         "date_from": date_from,
         "date_to": date_to,
@@ -157,7 +189,11 @@ def edit_page(
     expense = db.get(Expense, expense_id)
     if expense is None or expense.user_id != user.id:
         raise HTTPException(status_code=404, detail="Expense not found")
-    context = {"expense": expense, "categories": user_categories(db, user)}
+    context = {
+        "expense": expense,
+        "categories": user_categories(db, user),
+        "page": "expenses",
+    }
     return templates.TemplateResponse(request, "edit.html", context)
 
 
@@ -250,18 +286,5 @@ def summary(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    month = func.strftime("%Y-%m", Expense.spent_on)
-    query = (
-        select(month, Category.name, func.sum(Expense.amount_paise))
-        .outerjoin(Category, Expense.category_id == Category.id)
-        .where(Expense.user_id == user.id)
-        .group_by(month, Category.id)
-        .order_by(month.desc(), func.sum(Expense.amount_paise).desc())
-    )
-    months = {}
-    for key, category, paise in db.execute(query):
-        label = date.fromisoformat(f"{key}-01").strftime("%B %Y")
-        entry = months.setdefault(key, {"label": label, "categories": [], "total": 0})
-        entry["categories"].append((category or "No category", paise))
-        entry["total"] += paise
-    return templates.TemplateResponse(request, "summary.html", {"months": months.values()})
+    context = {"months": monthly_totals(db, user).values(), "page": "summary"}
+    return templates.TemplateResponse(request, "summary.html", context)

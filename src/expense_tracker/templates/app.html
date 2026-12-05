@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+    <header class="bar">
+      <div class="wrap">
+        <a class="brand" href="/expenses"><img src="/static/favicon.svg" alt="" />Expense tracker</a>
+        <nav aria-label="Main">
+          <a href="/expenses" {% if page == "expenses" %}aria-current="page"{% endif %}>Expenses</a>
+          <a href="/summary" {% if page == "summary" %}aria-current="page"{% endif %}>Monthly summary</a>
+        </nav>
+        <form method="post" action="/logout">
+          <button type="submit" class="quiet">Log out</button>
+        </form>
+      </div>
+    </header>
+    <main>{% block content %}{% endblock %}</main>
+{% endblock %}
